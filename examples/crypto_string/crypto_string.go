@@ -11,9 +11,15 @@ func main() {
 	key := "This is the key"
 	text := "This is the text to encrypt"
 
-	encryptedText, _ := easyaes.EncryptString(key, text)
+	encryptedText, err := easyaes.EncryptString(key, text)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println("Encrypted text: ", encryptedText)
 
-	decryptedText, _ := easyaes.DecryptString(key, encryptedText)
+	decryptedText, err := easyaes.DecryptString(key, encryptedText)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Println("Decrypted text: ", decryptedText)
 }

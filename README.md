@@ -9,7 +9,7 @@ Easy AES encryption/decryption library for Go. Simplified interface for encrypti
 - 🔒 Xifratge AES amb suport per claus de 128, 192 i 256 bits
 - 📝 Xifratge/desxifratge de strings
 - 📁 Xifratge/desxifratge de fitxers
-- 🔤 Suport per codificació Base64 i Hexadecimal
+- 🔤 Suport per codificació Base64 (variant URL-safe) i Hexadecimal
 - 🎲 Vector d'inicialització aleatori (IV) opcional
 - ⚡ API simple i fàcil d'utilitzar
 
@@ -58,7 +58,7 @@ package main
 
 import (
     "fmt"
-    "io/ioutil"
+    "os"
     "github.com/jncss/easyaes"
 )
 
@@ -72,7 +72,7 @@ func main() {
     }
 
     // Guardar dades xifrades
-    err = ioutil.WriteFile("./file.encrypted", []byte(*encryptedData), 0644)
+    err = os.WriteFile("./file.encrypted", []byte(*encryptedData), 0644)
     if err != nil {
         panic(err)
     }
@@ -97,7 +97,9 @@ var UseIV = true
 ```
 Controla si s'utilitza un vector d'inicialització (IV) aleatori. Per defecte és `true`.
 - `true`: Utilitza un IV aleatori (més segur)
-- `false`: Utilitza un IV de zeros (menys segur, però determinista)
+- `false`: Utilitza un IV de zeros (determinista, i insegur si la clau es reutilitza)
+
+Ha de tenir el mateix valor en xifrar i en desxifrar. És una variable global: no la canviïs mentre altres goroutines utilitzen la llibreria.
 
 ### Funcions de xifratge de strings
 
@@ -203,6 +205,10 @@ Funció de baix nivell per desxifrar dades.
 
 **Retorna:** Array de bytes desxifrats
 
+### Errors
+
+Les funcions de desxifratge retornen un error si les dades no tenen una codificació vàlida, i `ErrCiphertextTooShort` si són massa curtes per contenir l'IV. Una clau incorrecta **no** es detecta (vegeu [Seguretat](#seguretat)).
+
 ## Detalls tècnics
 
 ### Ajust de la clau
@@ -221,6 +227,10 @@ La biblioteca utilitza AES en mode CFB (Cipher Feedback) amb:
 - El IV es preposa a les dades xifrades i s'extreu automàticament durant el desxifratge
 
 ### Seguretat
+
+⚠️ **El xifratge no és autenticat.** El mode CFB no detecta ni una clau incorrecta ni dades manipulades: en tots dos casos s'obtenen dades incorrectes sense cap error. Si necessites garantir la integritat, utilitza un mode autenticat com AES-GCM (`crypto/cipher`).
+
+⚠️ **La clau no es deriva.** S'omple amb zeros o es trunca, de manera que una contrasenya curta dona una clau feble.
 
 **Recomanacions:**
 - ✅ Mantenir `UseIV = true` per a millor seguretat
@@ -241,4 +251,4 @@ Basat en [aquest gist](https://gist.github.com/manishtpatel/8222606) de manishtp
 
 ## Llicència
 
-Aquest projecte està disponible com a codi obert. Consulta el fitxer LICENSE per a més detalls.
+Distribuït sota la llicència [MIT](LICENSE).

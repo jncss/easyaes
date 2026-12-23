@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
+	"os"
 
 	"github.com/jncss/easyaes"
 )
@@ -22,7 +22,7 @@ func main() {
 	fmt.Println("Encrypted file: ", *encryptedData)
 
 	// Save encrypted data to new file
-	err = ioutil.WriteFile("./hosts.crypto", []byte(*encryptedData), 0644)
+	err = os.WriteFile("./hosts.crypto", []byte(*encryptedData), 0644)
 	chkErr(err)
 
 	// Decrypt from file
