@@ -4,56 +4,56 @@
 
 Easy AES encryption/decryption library for Go. Simplified interface for encrypting and decrypting strings and files using AES (Advanced Encryption Standard).
 
-## Característiques
+## Features
 
-- 🛡️ Xifratge autenticat AES-256-GCM amb derivació de clau (recomanat)
-- 🔒 Xifratge AES-CFB amb suport per claus de 128, 192 i 256 bits
-- 📝 Xifratge/desxifratge de strings
-- 📁 Xifratge/desxifratge de fitxers
-- 🔤 Suport per codificació Base64 (variant URL-safe) i Hexadecimal
-- 🎲 Vector d'inicialització aleatori (IV) opcional
-- ⚡ API simple i fàcil d'utilitzar
+- 🛡️ Authenticated encryption with AES-256-GCM and key derivation (recommended)
+- 🔒 AES-CFB encryption with 128, 192 and 256-bit keys
+- 📝 String encryption/decryption
+- 📁 File encryption/decryption
+- 🔤 Base64 (URL-safe variant) and hexadecimal encoding
+- 🎲 Optional random initialization vector (IV)
+- ⚡ Simple, easy-to-use API
 
-## Instal·lació
+## Installation
 
 ```bash
 go get github.com/jncss/easyaes
 ```
 
-Requereix Go 1.24 o superior.
+Requires Go 1.24 or later.
 
-## Xifratge autenticat (recomanat)
+## Authenticated encryption (recommended)
 
-Per a dades noves, utilitza les funcions `GCM`: detecten una clau incorrecta o dades manipulades, i admeten contrasenyes de qualsevol longitud.
+For new data, use the `GCM` functions: they detect a wrong key or tampered data, and accept passwords of any length.
 
 ```go
-encrypted, err := easyaes.EncryptStringGCM("la meva contrasenya", "Text a xifrar")
+encrypted, err := easyaes.EncryptStringGCM("my password", "Text to encrypt")
 if err != nil {
     panic(err)
 }
 
-decrypted, err := easyaes.DecryptStringGCM("la meva contrasenya", encrypted)
+decrypted, err := easyaes.DecryptStringGCM("my password", encrypted)
 if errors.Is(err, easyaes.ErrAuthentication) {
-    // Clau incorrecta o dades modificades
+    // Wrong key or modified data
 }
 ```
 
-| Funcions | Format xifrat |
+| Functions | Encrypted format |
 |---|---|
 | `EncryptStringGCM` / `DecryptStringGCM` | Base64 (URL-safe) |
 | `EncryptStringGCMHex` / `DecryptStringGCMHex` | Hexadecimal |
 | `EncryptFileGCM` / `DecryptFileGCM` | Base64 (URL-safe) |
 | `EncryptFileGCMHex` / `DecryptFileGCMHex` | Hexadecimal |
-| `EncryptGCM` / `DecryptGCM` | Binari (`[]byte`) |
+| `EncryptGCM` / `DecryptGCM` | Binary (`[]byte`) |
 
-Tenen els mateixos paràmetres i tipus de retorn que les equivalents sense `GCM`, excepte `EncryptGCM` i `DecryptGCM`, que treballen amb `[]byte`. La variable `UseIV` no les afecta.
+They have the same parameters and return types as their counterparts without `GCM`, except `EncryptGCM` and `DecryptGCM`, which work with `[]byte`. The `UseIV` variable does not affect them.
 
-- **Cost:** la derivació de la clau és lenta expressament (desenes de mil·lisegons o més per crida). Per xifrar moltes dades petites, agrupa-les en una sola crida.
-- **Compatibilitat:** les dades xifrades amb les funcions CFB no es poden desxifrar amb les GCM, ni a l'inrevés. Per migrar-les, desxifra-les amb la funció antiga i torna-les a xifrar amb la nova.
+- **Cost:** key derivation is slow on purpose (tens of milliseconds or more per call). To encrypt many small pieces of data, group them into a single call.
+- **Compatibility:** data encrypted with the CFB functions cannot be decrypted with the GCM ones, or vice versa. To migrate it, decrypt it with the old function and encrypt it again with the new one.
 
-## Ús bàsic (CFB)
+## Basic usage (CFB)
 
-### Xifratge i desxifratge de strings
+### Encrypting and decrypting strings
 
 ```go
 package main
@@ -67,23 +67,23 @@ func main() {
     key := "This is the key"
     text := "This is the text to encrypt"
 
-    // Xifrar text
+    // Encrypt text
     encryptedText, err := easyaes.EncryptString(key, text)
     if err != nil {
         panic(err)
     }
-    fmt.Println("Text xifrat:", encryptedText)
+    fmt.Println("Encrypted text:", encryptedText)
 
-    // Desxifrar text
+    // Decrypt text
     decryptedText, err := easyaes.DecryptString(key, encryptedText)
     if err != nil {
         panic(err)
     }
-    fmt.Println("Text desxifrat:", decryptedText)
+    fmt.Println("Decrypted text:", decryptedText)
 }
 ```
 
-### Xifratge i desxifratge de fitxers
+### Encrypting and decrypting files
 
 ```go
 package main
@@ -97,19 +97,19 @@ import (
 func main() {
     key := "This is the key"
 
-    // Xifrar fitxer
+    // Encrypt file
     encryptedData, err := easyaes.EncryptFile(key, "/path/to/file.txt")
     if err != nil {
         panic(err)
     }
 
-    // Guardar dades xifrades
+    // Save encrypted data
     err = os.WriteFile("./file.encrypted", []byte(*encryptedData), 0644)
     if err != nil {
         panic(err)
     }
 
-    // Desxifrar fitxer
+    // Decrypt file
     decryptedData, err := easyaes.DecryptFile(key, "./file.encrypted")
     if err != nil {
         panic(err)
@@ -119,176 +119,176 @@ func main() {
 }
 ```
 
-## Referència de l'API
+## API reference
 
-### Variables globals
+### Global variables
 
 #### `UseIV`
 ```go
 var UseIV = true
 ```
-Controla si s'utilitza un vector d'inicialització (IV) aleatori. Per defecte és `true`.
-- `true`: Utilitza un IV aleatori (més segur)
-- `false`: Utilitza un IV de zeros (determinista, i insegur si la clau es reutilitza)
+Controls whether a random initialization vector (IV) is used. Defaults to `true`.
+- `true`: Uses a random IV (more secure)
+- `false`: Uses an all-zero IV (deterministic, and insecure if the key is reused)
 
-Ha de tenir el mateix valor en xifrar i en desxifrar. És una variable global: no la canviïs mentre altres goroutines utilitzen la llibreria.
+It must have the same value when encrypting and when decrypting. It is a global variable: do not change it while other goroutines are using the library.
 
-### Funcions de xifratge de strings
+### String encryption functions
 
 #### `EncryptString(key, text string) (string, error)`
-Xifra un string utilitzant AES i retorna el resultat codificat en Base64.
+Encrypts a string using AES and returns the result encoded as Base64.
 
-**Paràmetres:**
-- `key`: Clau de xifratge (s'ajustarà automàticament a 16, 24 o 32 bytes)
-- `text`: Text a xifrar
+**Parameters:**
+- `key`: Encryption key (automatically adjusted to 16, 24 or 32 bytes)
+- `text`: Text to encrypt
 
-**Retorna:** String xifrat en Base64
+**Returns:** Encrypted string in Base64
 
 #### `EncryptStringB64(key, text string) (string, error)`
-Equivalent a `EncryptString`. Xifra i codifica en Base64.
+Equivalent to `EncryptString`. Encrypts and encodes as Base64.
 
 #### `EncryptStringHex(key, text string) (string, error)`
-Xifra un string utilitzant AES i retorna el resultat codificat en hexadecimal.
+Encrypts a string using AES and returns the result encoded as hexadecimal.
 
-**Paràmetres:**
-- `key`: Clau de xifratge
-- `text`: Text a xifrar
+**Parameters:**
+- `key`: Encryption key
+- `text`: Text to encrypt
 
-**Retorna:** String xifrat en hexadecimal
+**Returns:** Encrypted string in hexadecimal
 
-### Funcions de desxifratge de strings
+### String decryption functions
 
 #### `DecryptString(key, cryptoText string) (string, error)`
-Desxifra un string xifrat amb Base64/AES.
+Decrypts a Base64/AES encrypted string.
 
-**Paràmetres:**
-- `key`: Clau de desxifratge (ha de coincidir amb la clau usada per xifrar)
-- `cryptoText`: Text xifrat en Base64
+**Parameters:**
+- `key`: Decryption key (must match the key used to encrypt)
+- `cryptoText`: Encrypted text in Base64
 
-**Retorna:** Text desxifrat
+**Returns:** Decrypted text
 
 #### `DecryptStringB64(key, cryptoText string) (string, error)`
-Equivalent a `DecryptString`. Desxifra des de Base64.
+Equivalent to `DecryptString`. Decrypts from Base64.
 
 #### `DecryptStringHex(key, cryptoText string) (string, error)`
-Desxifra un string xifrat amb hexadecimal/AES.
+Decrypts a hexadecimal/AES encrypted string.
 
-**Paràmetres:**
-- `key`: Clau de desxifratge
-- `cryptoText`: Text xifrat en hexadecimal
+**Parameters:**
+- `key`: Decryption key
+- `cryptoText`: Encrypted text in hexadecimal
 
-**Retorna:** Text desxifrat
+**Returns:** Decrypted text
 
-### Funcions de xifratge de fitxers
+### File encryption functions
 
 #### `EncryptFile(key, filename string) (*string, error)`
-Xifra el contingut d'un fitxer i retorna el resultat en Base64.
+Encrypts the contents of a file and returns the result in Base64.
 
-**Paràmetres:**
-- `key`: Clau de xifratge
-- `filename`: Ruta al fitxer a xifrar
+**Parameters:**
+- `key`: Encryption key
+- `filename`: Path to the file to encrypt
 
-**Retorna:** Punter a string amb les dades xifrades en Base64
+**Returns:** Pointer to a string with the encrypted data in Base64
 
 #### `EncryptFileB64(key, filename string) (*string, error)`
-Equivalent a `EncryptFile`.
+Equivalent to `EncryptFile`.
 
 #### `EncryptFileHex(key, filename string) (*string, error)`
-Xifra el contingut d'un fitxer i retorna el resultat en hexadecimal.
+Encrypts the contents of a file and returns the result in hexadecimal.
 
-**Paràmetres:**
-- `key`: Clau de xifratge
-- `filename`: Ruta al fitxer a xifrar
+**Parameters:**
+- `key`: Encryption key
+- `filename`: Path to the file to encrypt
 
-**Retorna:** Punter a string amb les dades xifrades en hexadecimal
+**Returns:** Pointer to a string with the encrypted data in hexadecimal
 
-### Funcions de desxifratge de fitxers
+### File decryption functions
 
 #### `DecryptFile(key, filename string) (*[]byte, error)`
-Desxifra un fitxer xifrat amb Base64/AES.
+Decrypts a Base64/AES encrypted file.
 
-**Paràmetres:**
-- `key`: Clau de desxifratge
-- `filename`: Ruta al fitxer xifrat
+**Parameters:**
+- `key`: Decryption key
+- `filename`: Path to the encrypted file
 
-**Retorna:** Punter a array de bytes amb les dades desxifrades
+**Returns:** Pointer to a byte slice with the decrypted data
 
 #### `DecryptFileB64(key, filename string) (*[]byte, error)`
-Equivalent a `DecryptFile`.
+Equivalent to `DecryptFile`.
 
 #### `DecryptFileHex(key, filename string) (*[]byte, error)`
-Desxifra un fitxer xifrat amb hexadecimal/AES.
+Decrypts a hexadecimal/AES encrypted file.
 
-**Paràmetres:**
-- `key`: Clau de desxifratge
-- `filename`: Ruta al fitxer xifrat
+**Parameters:**
+- `key`: Decryption key
+- `filename`: Path to the encrypted file
 
-**Retorna:** Punter a array de bytes amb les dades desxifrades
+**Returns:** Pointer to a byte slice with the decrypted data
 
-### Funció de desxifratge genèrica
+### Generic decryption function
 
 #### `Decrypt(key, cryptoText string, b64 bool) ([]byte, error)`
-Funció de baix nivell per desxifrar dades.
+Low-level function to decrypt data.
 
-**Paràmetres:**
-- `key`: Clau de desxifratge
-- `cryptoText`: Text xifrat
-- `b64`: `true` per Base64, `false` per hexadecimal
+**Parameters:**
+- `key`: Decryption key
+- `cryptoText`: Encrypted text
+- `b64`: `true` for Base64, `false` for hexadecimal
 
-**Retorna:** Array de bytes desxifrats
+**Returns:** Decrypted byte slice
 
 ### Errors
 
-Les funcions de desxifratge retornen un error si les dades no tenen una codificació vàlida, i `ErrCiphertextTooShort` si són massa curtes.
+The decryption functions return an error if the data is not validly encoded, and `ErrCiphertextTooShort` if it is too short.
 
-Les funcions GCM retornen també `ErrAuthentication` si la clau és incorrecta o les dades s'han modificat, i `ErrEmptyKey` si la clau és buida. Les funcions CFB **no** detecten una clau incorrecta (vegeu [Seguretat](#seguretat)).
+The GCM functions also return `ErrAuthentication` if the key is wrong or the data has been modified, and `ErrEmptyKey` if the key is empty. The CFB functions do **not** detect a wrong key (see [Security](#security)).
 
-## Detalls tècnics
+## Technical details
 
-### Format GCM
+### GCM format
 
-`versió (1 byte) | salt (16) | nonce (12) | dades xifrades | etiqueta (16)`
+`version (1 byte) | salt (16) | nonce (12) | ciphertext | tag (16)`
 
-La clau AES-256 es deriva amb PBKDF2-HMAC-SHA256 (600.000 iteracions) i un salt aleatori per crida. La versió, el salt i el nonce també s'autentiquen.
+The AES-256 key is derived with PBKDF2-HMAC-SHA256 (600,000 iterations) and a random salt per call. The version, salt and nonce are also authenticated.
 
-### Ajust de la clau (CFB)
+### Key adjustment (CFB)
 
-La biblioteca ajusta automàticament la clau proporcionada a la mida adequada:
-- Claus ≤ 16 bytes → AES-128 (16 bytes)
-- Claus > 16 i ≤ 24 bytes → AES-192 (24 bytes)
-- Claus > 24 bytes → AES-256 (32 bytes)
+The library automatically adjusts the given key to the appropriate size:
+- Keys ≤ 16 bytes → AES-128 (16 bytes)
+- Keys > 16 and ≤ 24 bytes → AES-192 (24 bytes)
+- Keys > 24 bytes → AES-256 (32 bytes)
 
-Si la clau és més curta que la mida requerida, s'omple amb zeros. Si és més llarga, es trunca.
+If the key is shorter than the required size, it is padded with zeros. If it is longer, it is truncated.
 
-### Mode CFB
+### CFB mode
 
-Les funcions sense `GCM` utilitzen AES en mode CFB (Cipher Feedback) amb:
-- Vector d'inicialització (IV) aleatori de 16 bytes (quan `UseIV = true`)
-- El IV es preposa a les dades xifrades i s'extreu automàticament durant el desxifratge
+The functions without `GCM` use AES in CFB (Cipher Feedback) mode with:
+- A random 16-byte initialization vector (IV) (when `UseIV = true`)
+- The IV is prepended to the encrypted data and extracted automatically during decryption
 
-### Seguretat
+### Security
 
-⚠️ **El xifratge CFB no és autenticat.** No detecta ni una clau incorrecta ni dades manipulades: en tots dos casos s'obtenen dades incorrectes sense cap error. Utilitza les funcions `GCM` sempre que puguis.
+⚠️ **CFB encryption is not authenticated.** It detects neither a wrong key nor tampered data: in both cases you get incorrect data without any error. Use the `GCM` functions whenever you can.
 
-⚠️ **En mode CFB la clau no es deriva.** S'omple amb zeros o es trunca, de manera que una contrasenya curta dona una clau feble.
+⚠️ **In CFB mode the key is not derived.** It is padded with zeros or truncated, so a short password results in a weak key.
 
-**Recomanacions:**
-- ✅ Mantenir `UseIV = true` per a millor seguretat
-- ✅ Utilitzar claus llargues i aleatòries
-- ✅ No reutilitzar la mateixa clau per a diferents propòsits
-- ✅ Emmagatzemar les claus de forma segura (variables d'entorn, gestors de secrets, etc.)
-- ⚠️ No incloure claus en el codi font
+**Recommendations:**
+- ✅ Keep `UseIV = true` for better security
+- ✅ Use long, random keys
+- ✅ Do not reuse the same key for different purposes
+- ✅ Store keys securely (environment variables, secret managers, etc.)
+- ⚠️ Do not include keys in source code
 
-## Exemples
+## Examples
 
-Consulta el directori `examples/` per a exemples complets:
-- [`examples/crypto_string/`](examples/crypto_string/crypto_string.go) - Xifratge de strings
-- [`examples/crypto_file/`](examples/crypto_file/crypto_file.go) - Xifratge de fitxers
+See the `examples/` directory for complete examples:
+- [`examples/crypto_string/`](examples/crypto_string/crypto_string.go) - String encryption
+- [`examples/crypto_file/`](examples/crypto_file/crypto_file.go) - File encryption
 
-## Crèdits
+## Credits
 
-Basat en [aquest gist](https://gist.github.com/manishtpatel/8222606) de manishtpatel.
+Based on [this gist](https://gist.github.com/manishtpatel/8222606) by manishtpatel.
 
-## Llicència
+## License
 
-Distribuït sota la llicència [MIT](LICENSE).
+Distributed under the [MIT](LICENSE) license.
