@@ -6,7 +6,8 @@ Easy AES encryption/decryption library for Go. Simplified interface for encrypti
 
 ## Característiques
 
-- 🔒 Xifratge AES amb suport per claus de 128, 192 i 256 bits
+- 🛡️ Xifratge autenticat AES-256-GCM amb derivació de clau (recomanat)
+- 🔒 Xifratge AES-CFB amb suport per claus de 128, 192 i 256 bits
 - 📝 Xifratge/desxifratge de strings
 - 📁 Xifratge/desxifratge de fitxers
 - 🔤 Suport per codificació Base64 (variant URL-safe) i Hexadecimal
@@ -19,7 +20,38 @@ Easy AES encryption/decryption library for Go. Simplified interface for encrypti
 go get github.com/jncss/easyaes
 ```
 
-## Ús bàsic
+Requereix Go 1.24 o superior.
+
+## Xifratge autenticat (recomanat)
+
+Per a dades noves, utilitza les funcions `GCM`: detecten una clau incorrecta o dades manipulades, i admeten contrasenyes de qualsevol longitud.
+
+```go
+encrypted, err := easyaes.EncryptStringGCM("la meva contrasenya", "Text a xifrar")
+if err != nil {
+    panic(err)
+}
+
+decrypted, err := easyaes.DecryptStringGCM("la meva contrasenya", encrypted)
+if errors.Is(err, easyaes.ErrAuthentication) {
+    // Clau incorrecta o dades modificades
+}
+```
+
+| Funcions | Format xifrat |
+|---|---|
+| `EncryptStringGCM` / `DecryptStringGCM` | Base64 (URL-safe) |
+| `EncryptStringGCMHex` / `DecryptStringGCMHex` | Hexadecimal |
+| `EncryptFileGCM` / `DecryptFileGCM` | Base64 (URL-safe) |
+| `EncryptFileGCMHex` / `DecryptFileGCMHex` | Hexadecimal |
+| `EncryptGCM` / `DecryptGCM` | Binari (`[]byte`) |
+
+Tenen els mateixos paràmetres i tipus de retorn que les equivalents sense `GCM`, excepte `EncryptGCM` i `DecryptGCM`, que treballen amb `[]byte`. La variable `UseIV` no les afecta.
+
+- **Cost:** la derivació de la clau és lenta expressament (desenes de mil·lisegons o més per crida). Per xifrar moltes dades petites, agrupa-les en una sola crida.
+- **Compatibilitat:** les dades xifrades amb les funcions CFB no es poden desxifrar amb les GCM, ni a l'inrevés. Per migrar-les, desxifra-les amb la funció antiga i torna-les a xifrar amb la nova.
+
+## Ús bàsic (CFB)
 
 ### Xifratge i desxifratge de strings
 
@@ -207,11 +239,19 @@ Funció de baix nivell per desxifrar dades.
 
 ### Errors
 
-Les funcions de desxifratge retornen un error si les dades no tenen una codificació vàlida, i `ErrCiphertextTooShort` si són massa curtes per contenir l'IV. Una clau incorrecta **no** es detecta (vegeu [Seguretat](#seguretat)).
+Les funcions de desxifratge retornen un error si les dades no tenen una codificació vàlida, i `ErrCiphertextTooShort` si són massa curtes.
+
+Les funcions GCM retornen també `ErrAuthentication` si la clau és incorrecta o les dades s'han modificat, i `ErrEmptyKey` si la clau és buida. Les funcions CFB **no** detecten una clau incorrecta (vegeu [Seguretat](#seguretat)).
 
 ## Detalls tècnics
 
-### Ajust de la clau
+### Format GCM
+
+`versió (1 byte) | salt (16) | nonce (12) | dades xifrades | etiqueta (16)`
+
+La clau AES-256 es deriva amb PBKDF2-HMAC-SHA256 (600.000 iteracions) i un salt aleatori per crida. La versió, el salt i el nonce també s'autentiquen.
+
+### Ajust de la clau (CFB)
 
 La biblioteca ajusta automàticament la clau proporcionada a la mida adequada:
 - Claus ≤ 16 bytes → AES-128 (16 bytes)
@@ -220,17 +260,17 @@ La biblioteca ajusta automàticament la clau proporcionada a la mida adequada:
 
 Si la clau és més curta que la mida requerida, s'omple amb zeros. Si és més llarga, es trunca.
 
-### Mode de xifratge
+### Mode CFB
 
-La biblioteca utilitza AES en mode CFB (Cipher Feedback) amb:
+Les funcions sense `GCM` utilitzen AES en mode CFB (Cipher Feedback) amb:
 - Vector d'inicialització (IV) aleatori de 16 bytes (quan `UseIV = true`)
 - El IV es preposa a les dades xifrades i s'extreu automàticament durant el desxifratge
 
 ### Seguretat
 
-⚠️ **El xifratge no és autenticat.** El mode CFB no detecta ni una clau incorrecta ni dades manipulades: en tots dos casos s'obtenen dades incorrectes sense cap error. Si necessites garantir la integritat, utilitza un mode autenticat com AES-GCM (`crypto/cipher`).
+⚠️ **El xifratge CFB no és autenticat.** No detecta ni una clau incorrecta ni dades manipulades: en tots dos casos s'obtenen dades incorrectes sense cap error. Utilitza les funcions `GCM` sempre que puguis.
 
-⚠️ **La clau no es deriva.** S'omple amb zeros o es trunca, de manera que una contrasenya curta dona una clau feble.
+⚠️ **En mode CFB la clau no es deriva.** S'omple amb zeros o es trunca, de manera que una contrasenya curta dona una clau feble.
 
 **Recomanacions:**
 - ✅ Mantenir `UseIV = true` per a millor seguretat

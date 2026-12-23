@@ -1,14 +1,18 @@
 // Based on https://gist.github.com/manishtpatel/8222606
 
 // Package easyaes provides a simple interface to encrypt and decrypt strings
-// and files with AES in CFB mode, encoded as URL-safe Base64 or hexadecimal.
+// and files with AES, encoded as URL-safe Base64 or hexadecimal.
 //
-// The encryption is not authenticated: decrypting with a wrong key, or
-// decrypting data that has been tampered with, returns garbage instead of an
-// error. Do not use this package where integrity matters.
+// Use the functions with GCM in their name, such as [EncryptStringGCM], for new
+// data. They use AES-256-GCM, which detects wrong keys and modified data, and
+// derive the AES key from the given key with PBKDF2, so it can be a password.
 //
-// Keys are zero-padded or truncated to 16, 24 or 32 bytes; no key derivation is
-// applied, so use long random keys rather than human passwords.
+// The other functions use AES in CFB mode and are kept for compatibility. Their
+// encryption is not authenticated: decrypting with a wrong key, or decrypting
+// data that has been tampered with, returns garbage instead of an error. Their
+// keys are zero-padded or truncated to 16, 24 or 32 bytes without derivation.
+//
+// Data encrypted in one mode cannot be decrypted with the functions of the other.
 package easyaes
 
 import (
@@ -25,7 +29,7 @@ import (
 )
 
 // ErrCiphertextTooShort is returned when the encrypted data is too short to
-// contain the initialization vector.
+// be valid.
 var ErrCiphertextTooShort = errors.New("easyaes: ciphertext too short")
 
 func adjustKey(key string) []byte {
@@ -47,7 +51,8 @@ func adjustKey(key string) []byte {
 // UseIV controls whether a random initialization vector is generated and
 // prepended to the encrypted data. It must have the same value when encrypting
 // and when decrypting. Setting it to false makes the encryption deterministic
-// and insecure when a key is used more than once.
+// and insecure when a key is used more than once. It only affects the functions
+// that use CFB mode.
 //
 // It is a package-wide setting: do not change it while other goroutines are
 // using the package.
